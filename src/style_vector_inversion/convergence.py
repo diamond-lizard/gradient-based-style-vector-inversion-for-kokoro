@@ -27,8 +27,10 @@ def evaluate_aggregate_loss(
     sentence in the entire set and averages the loss part of each
     result; the synthesized-audio part of each result is unused, since no
     backward pass happens during evaluation. Judging convergence on this
-    stable, full-set aggregate rather than any single step's own noisy
-    loss value is why this function exists (REQ-0900).
+    stable, full-set aggregate, rather than any single step's own noisy
+    loss value, is why this function exists: different calibration
+    sentences produce different baseline loss magnitudes, so a single
+    step's own loss is a noisy signal on its own.
 
     Args:
         sentences: every calibration sentence to evaluate, in order.
@@ -52,9 +54,8 @@ def evaluate_aggregate_loss(
     with torch.no_grad():
         total = sum(
             compute_sentence_loss(
-                sentence, backend, base_voice, delta, feature_extractor,
-                language_code, target_sample_rate, target_lkfs,
-                reference_stats_lookup, seed_lookup,
+                sentence, backend, base_voice, delta, feature_extractor, language_code,
+                target_sample_rate, target_lkfs, reference_stats_lookup, seed_lookup,
             )[0].item()
             for sentence in sentences
         )

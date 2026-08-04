@@ -52,11 +52,16 @@ def enforce_ordered_safeguards(
     norm_cap_ratio: float,
     step: int,
 ) -> None:
-    """Enforce the exact ordered safeguards checklist the specification requires.
+    """Enforce an ordered safeguards checklist guarding against runaway updates.
 
-    Runs, in this exact order, aborting immediately by raising
-    NonFiniteValueError at whichever checkpoint first fails -- rather
-    than silently continuing or skipping only the current step:
+    An unconstrained delta can push the style vector outside the region
+    the decoder was ever trained on; because the decoder's final
+    spectral-magnitude stage is an exponential of its raw output, an
+    out-of-distribution input risks being amplified into extreme or
+    non-finite audio, not merely poor-quality audio. Runs, in this exact
+    order, aborting immediately by raising NonFiniteValueError at
+    whichever checkpoint first fails -- rather than silently continuing
+    or skipping only the current step:
     1. Confirm the synthesized audio tensor is finite.
     2. Backpropagate the loss (performed here, not by the caller).
     3. Confirm the loss, then delta's own gradient, are finite.

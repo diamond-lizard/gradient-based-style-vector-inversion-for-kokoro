@@ -1,8 +1,10 @@
 """Per-sentence perceptual-loss computation, shared by the optimization step
-(training_step.py) and the known-answer validation check (Phase 1200).
+(training_step.py) and reusable by any other caller needing the same
+per-sentence loss value.
 
-Kept in its own file, separate from training_step.py, so that neither file
-needs its documentation shortened to satisfy CON-00400.
+Kept separate from training_step.py because it is a self-contained
+computation -- turning one calibration sentence into a loss value --
+rather than an implementation detail of stepping the optimizer itself.
 """
 
 from collections.abc import Callable
@@ -35,18 +37,20 @@ def compute_sentence_loss(
 ) -> tuple[Tensor, Tensor]:
     """Compute the perceptual loss for one calibration sentence.
 
-    Converts sentence to phonemes (Phase 0800), builds this step's style
+    Converts sentence to a phoneme string, builds this step's style
     vector from the base-voice row that phoneme string's own character
-    length selects, plus delta (Phase 0900); optionally fixes a matched
-    random seed immediately before synthesis (used only by the
-    known-answer check, Phase 1200 -- the main run leaves randomness
-    untouched); runs the differentiable forward pass (Phase 0400);
-    processes the result exactly as reference audio is processed (Phase
-    0600); extracts and pools its hidden states (Phases 0500 and 0700);
-    and compares those pooled statistics against whatever
-    reference_stats_lookup returns for this sentence -- one fixed
-    statistics set shared by every sentence for the main run, or a
-    distinct one per sentence for the known-answer check.
+    length selects, plus delta; optionally fixes a matched random seed
+    immediately before synthesis, for callers that need reproducible,
+    seed-controlled synthesis (randomness is left untouched when no
+    seed-lookup function is supplied); runs the differentiable forward
+    pass; processes the result with the same mono-conversion and
+    loudness-normalization applied to reference audio, so the loss never
+    partly measures a processing mismatch instead of a genuine
+    voice-identity difference; extracts and pools its hidden states; and
+    compares those pooled statistics against whatever
+    reference_stats_lookup returns for this sentence -- allowing either
+    one fixed statistics set shared by every sentence, or a distinct
+    statistics set per sentence, depending on what the caller supplies.
 
     Args:
         sentence: this step's calibration sentence.
@@ -67,8 +71,9 @@ def compute_sentence_loss(
         A (loss, audio) tuple: the scalar loss tensor, and the raw
         synthesized-audio tensor straight out of the differentiable
         forward pass, before any resampling or normalization -- the
-        caller must check this for finiteness (Phase 0900) before
-        trusting loss.
+        caller must check this for finiteness before trusting loss,
+        since an unconstrained delta could otherwise push synthesis into
+        extreme or non-finite audio.
     """
     phonemes = phonemize_sentence(sentence, language_code)
     input_ids = backend.phonemes_to_ids(phonemes)

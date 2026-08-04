@@ -1,5 +1,7 @@
-"""The single optimization step, reused identically by the main run and the
-known-answer validation check (Phase 1200).
+"""The single optimization step: selecting a sentence, computing its loss,
+and applying the ordered safeguards checklist. Reusable by any caller that
+supplies its own reference-statistics lookup function (and, optionally, its
+own seed-lookup function), not tied to one specific caller.
 """
 
 from collections.abc import Callable, Iterator
@@ -34,10 +36,11 @@ def optimization_step(
     Selects the next calibration sentence, clears any gradient left over
     from the previous step, computes this sentence's loss
     (sentence_loss.py's compute_sentence_loss), and hands the result to
-    Phase 0900's ordered safeguards checklist -- which itself performs
-    the backward pass, clips the gradient, steps the optimizer, and
-    applies delta's norm-cap projection -- aborting the whole run if any
-    checkpoint fails.
+    the ordered safeguards checklist (safeguards.py's
+    enforce_ordered_safeguards) -- which itself performs the backward
+    pass, clips the gradient, steps the optimizer, and applies delta's
+    norm-cap projection -- aborting the whole run if any checkpoint
+    fails.
 
     Args:
         sentence_cycle: the persistent cycling iterator (calibration.py)

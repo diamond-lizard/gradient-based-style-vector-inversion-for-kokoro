@@ -5,8 +5,7 @@ count, any token count, or the length of any later boundary-token-augmented
 id tensor -- is the exact quantity used to select which row of a base voice
 pack to use for a given sentence. This matches the installed Kokoro
 package's own confirmed row-selection convention exactly: its own
-KPipeline.infer selects pack[len(ps) - 1], where ps is the phoneme string
-(Phase 0300).
+KPipeline.infer selects pack[len(ps) - 1], where ps is the phoneme string.
 """
 
 from functools import lru_cache
@@ -61,7 +60,7 @@ def validate_context_length(phonemes: str, max_length: int, sentence: str) -> No
     Args:
         phonemes: a phoneme string, as produced by phonemize_sentence above.
         max_length: the model's maximum supported context length
-        (KokoroBackend.max_context_length, Phase 0300).
+        (KokoroBackend.max_context_length).
         sentence: the original calibration sentence that produced
         phonemes, named in the raised error if validation fails.
 

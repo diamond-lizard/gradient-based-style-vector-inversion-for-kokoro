@@ -8,8 +8,10 @@ def create_delta(device: str) -> Tensor:
     """Create the trainable style-vector adjustment, zero-initialized.
 
     This is the single, length-invariant vector optimized against every
-    calibration sentence's own base-voice row (REQ-0500); no weight of any
-    pretrained module is ever updated.
+    calibration sentence's own base-voice row, added identically to every
+    row rather than learned independently per row, so it generalizes as
+    one portable adjustment; no weight of any pretrained module is ever
+    updated.
 
     Args:
         device: the compute device this run is resolved to.
@@ -24,10 +26,9 @@ def compute_style_vector(base_voice: Tensor, phoneme_length: int, delta: Tensor)
     """Compute one optimization step's style vector.
 
     Selects the base-voice row using the installed Kokoro package's own
-    confirmed row-selection convention (Phase 0300): the row at index
-    phoneme_length - 1, where phoneme_length is a phoneme string's own
-    character length (Phase 0800) -- never its phoneme count, token
-    count, or any id-tensor length.
+    confirmed row-selection convention: the row at index phoneme_length -
+    1, where phoneme_length is a phoneme string's own character length --
+    never its phoneme count, token count, or any id-tensor length.
 
     Args:
         base_voice: the (N, 1, 256) base voice-pack tensor.

@@ -8,11 +8,9 @@ def pool_hidden_states(hidden_states: Tensor) -> tuple[Tensor, Tensor]:
 
     Used identically for synthesized and reference audio, applied to
     whichever layer's hidden-state sequence the speech feature extractor
-    (Phase 0500) produced. A standard deviation computed over very few
-    time frames is not a meaningful statistic; callers are responsible for
-    keeping any single segment long enough to yield a reasonable number of
-    frames, which is exactly why Phase 0600's segmentation enforces a
-    minimum trailing-chunk duration.
+    produced. A standard deviation computed over very few time frames is
+    not a meaningful statistic; callers are responsible for keeping any
+    single segment long enough to yield a reasonable number of frames.
 
     Args:
         hidden_states: a (1, time, hidden_dim) hidden-state sequence

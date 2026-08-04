@@ -18,11 +18,11 @@ class FakeBackend:
 
     def synthesize_differentiable(self, input_ids: Tensor, style: Tensor, speed: float) -> Tensor:
         # A two-tone mix, not a pure amplitude scale: loudness normalization
-        # (Phase 0600) cancels out any pure positive scalar multiple of a
-        # fixed waveform shape, which would otherwise zero out delta's own
-        # gradient. Mixing by style.mean() (not .sum(), which would
-        # saturate tanh given a (1, 256) style vector) changes the mix's
-        # actual shape, so gradient survives normalization.
+        # cancels out any pure positive scalar multiple of a fixed waveform
+        # shape, which would otherwise zero out delta's own gradient.
+        # Mixing by style.mean() (not .sum(), which would saturate tanh
+        # given a (1, 256) style vector) changes the mix's actual shape,
+        # so gradient survives normalization.
         self.synthesize_calls.append((input_ids, style, speed))
         t = torch.arange(2400.0)
         tone_a = torch.sin(2 * torch.pi * 220 * t / 24000)
