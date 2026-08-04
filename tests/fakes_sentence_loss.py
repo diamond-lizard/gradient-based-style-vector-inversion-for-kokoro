@@ -40,7 +40,11 @@ class FakeBackend:
         # given a (1, 256) style vector) changes the mix's actual shape,
         # so gradient survives normalization.
         self.synthesize_calls.append((input_ids, style, speed))
-        t = torch.arange(2400.0)
+        # 24000 samples (one second at this rate) comfortably survives
+        # resampling to 16 kHz and still clears loudness normalization's
+        # own fixed 0.4-second gating window; a much shorter clip would
+        # leave too little audio for that window to form even once.
+        t = torch.arange(24000.0)
         tone_a = torch.sin(2 * torch.pi * 220 * t / 24000)
         tone_b = torch.sin(2 * torch.pi * 440 * t / 24000)
         mix = torch.tanh(style.mean())
@@ -67,5 +71,12 @@ class FakeFeatureExtractor:
     def extract_hidden_states(self, waveform: Tensor, sample_rate: int) -> Tensor:
         self.extract_calls.append((waveform, sample_rate))
         if self._hidden_states is not None:
-            return self._hidden_states
+            # Anchored to waveform through an always-zero term: this keeps
+            # the returned value exactly the fixed canned response callers
+            # rely on for a controlled, waveform-independent result (such
+            # as a guaranteed plateau), while still giving it a real
+            # autograd graph reaching back to delta, since some callers
+            # backpropagate through this step's loss even when they don't
+            # care what gradient it carries.
+            return self._hidden_states + 0.0 * waveform.sum()
         return waveform[:4].reshape(1, 4, 1).expand(1, 4, 2)
