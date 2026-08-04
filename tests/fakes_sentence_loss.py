@@ -16,6 +16,9 @@ class FakeBackend:
         self.phonemes_to_ids_calls.append(phonemes)
         return torch.arange(len(phonemes)).long().unsqueeze(0)
 
+    def synthesize(self, phonemes: str, style: Tensor, speed: float) -> Tensor:
+        raise NotImplementedError("FakeBackend.synthesize is not exercised by these tests")
+
     def synthesize_differentiable(self, input_ids: Tensor, style: Tensor, speed: float) -> Tensor:
         # A two-tone mix, not a pure amplitude scale: loudness normalization
         # cancels out any pure positive scalar multiple of a fixed waveform

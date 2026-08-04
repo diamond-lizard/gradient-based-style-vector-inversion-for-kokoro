@@ -23,8 +23,16 @@ def load_frozen_speech_model(
         device, and its paired input-preprocessing instance.
     """
     model = WavLMModel.from_pretrained(checkpoint, revision=revision)
-    processor = AutoProcessor.from_pretrained(checkpoint, revision=revision)
+    # transformers' own AutoProcessor.from_pretrained carries no type
+    # annotations at all.
+    processor = AutoProcessor.from_pretrained(  # type: ignore[no-untyped-call]
+        checkpoint, revision=revision
+    )
     for param in model.parameters():
         param.requires_grad = False
-    model.eval()
-    return model.to(device), processor
+    # PreTrainedModel.eval overrides nn.Module's own typed eval with an
+    # untyped one; PreTrainedModel.to borrows nn.Module.to's own
+    # overloaded signature via @wraps, which mypy resolves against the
+    # wrong overload for a plain device string.
+    model.eval()  # type: ignore[no-untyped-call]
+    return model.to(device), processor  # type: ignore[arg-type]

@@ -15,6 +15,6 @@ def test_differentiable_forward_shape_and_gradient() -> None:
     audio = differentiable_forward(model, input_ids, style, speed=1.0)
     assert audio.shape == (5,)
     assert torch.isfinite(audio).all()
-    audio.sum().backward()
+    audio.sum().backward()  # type: ignore[no-untyped-call]  # torch's own stub omits this
     assert style.grad is not None
     assert torch.isfinite(style.grad).all()

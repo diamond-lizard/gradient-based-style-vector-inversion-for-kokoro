@@ -1,5 +1,7 @@
 """Minimal fake sub-modules for differentiable_forward.py's own unit tests."""
 
+from typing import cast
+
 import torch
 from torch import Tensor, nn
 
@@ -16,7 +18,7 @@ class FakeBert(nn.Module):
 
     def forward(self, input_ids: Tensor, attention_mask: Tensor) -> Tensor:
         """Ignore the mask and return a tiny embedded sequence."""
-        return self.embed(input_ids)
+        return cast(Tensor, self.embed(input_ids))
 
 
 class FakeTextEncoder(nn.Module):
@@ -28,7 +30,7 @@ class FakeTextEncoder(nn.Module):
 
     def forward(self, input_ids: Tensor, input_lengths: Tensor, text_mask: Tensor) -> Tensor:
         """Ignore lengths and mask, returning a channel-first embedding."""
-        return self.embed(input_ids).transpose(1, 2)
+        return cast(Tensor, self.embed(input_ids).transpose(1, 2))
 
 
 class FakePredictor(nn.Module):
@@ -49,7 +51,7 @@ class FakePredictor(nn.Module):
         seq_len = d_en.shape[-1]
         s_expanded = s.unsqueeze(-1).expand(-1, -1, seq_len)
         combined = torch.cat([d_en, s_expanded], dim=1).transpose(1, 2)
-        return self.combine(combined)
+        return cast(Tensor, self.combine(combined))
 
     def F0Ntrain(self, en: Tensor, s: Tensor) -> tuple[Tensor, Tensor]:
         """Predict tiny pitch and energy curves from aligned features."""
@@ -71,7 +73,7 @@ class FakeDecoder(nn.Module):
         num_frames = asr.shape[-1]
         style_expanded = style_first.unsqueeze(-1).expand(-1, -1, num_frames)
         combined = torch.cat([asr, f0.unsqueeze(1), n.unsqueeze(1), style_expanded], dim=1)
-        return self.lin(combined.transpose(1, 2)).transpose(1, 2)
+        return cast(Tensor, self.lin(combined.transpose(1, 2)).transpose(1, 2))
 
 
 class FakeModel(nn.Module):

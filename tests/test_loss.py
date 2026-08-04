@@ -36,7 +36,7 @@ def test_perceptual_loss_backward_populates_finite_gradient() -> None:
     reference = (torch.tensor([4.0, 6.0]), torch.tensor([2.0, 3.0]))
 
     loss = perceptual_loss((synth_mean, synth_std), reference)
-    loss.backward()
+    loss.backward()  # type: ignore[no-untyped-call]  # torch's own stub omits annotations here
 
     assert synth_mean.grad is not None
     assert synth_std.grad is not None

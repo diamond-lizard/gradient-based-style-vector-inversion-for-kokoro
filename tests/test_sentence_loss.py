@@ -1,5 +1,6 @@
 """Unit tests for sentence_loss.py's compute_sentence_loss."""
 
+import pytest
 import torch
 
 from style_vector_inversion.loss import perceptual_loss, pool_hidden_states
@@ -17,15 +18,8 @@ def test_compute_sentence_loss_invokes_every_stage_correctly() -> None:
     reference_stats = (torch.tensor([0.0, 0.0]), torch.tensor([0.0, 0.0]))
 
     loss, audio = compute_sentence_loss(
-        "hello there",
-        backend,
-        base_voice,
-        delta,
-        feature_extractor,
-        "en-us",
-        16000,
-        -23.0,
-        lambda _sentence: reference_stats,
+        "hello there", backend, base_voice, delta, feature_extractor,
+        "en-us", 16000, -23.0, lambda _sentence: reference_stats,
     )
 
     assert len(backend.phonemes_to_ids_calls) == 1
@@ -44,10 +38,11 @@ def test_compute_sentence_loss_invokes_every_stage_correctly() -> None:
 
     expected_loss = perceptual_loss(pool_hidden_states(hidden_states), reference_stats)
     assert torch.allclose(loss, expected_loss)
+    assert backend.last_synthesized is not None
     assert torch.equal(audio, backend.last_synthesized)
 
 
-def test_seed_lookup_fixes_seed_before_synthesis(monkeypatch) -> None:
+def test_seed_lookup_fixes_seed_before_synthesis(monkeypatch: pytest.MonkeyPatch) -> None:
     """Supplying a seed-lookup function should fix that seed before synthesis."""
     seeds_used: list[int] = []
     monkeypatch.setattr(torch, "manual_seed", lambda seed: seeds_used.append(seed))
@@ -58,15 +53,8 @@ def test_seed_lookup_fixes_seed_before_synthesis(monkeypatch) -> None:
     reference_stats = (torch.zeros(2), torch.zeros(2))
 
     compute_sentence_loss(
-        "hi",
-        backend,
-        base_voice,
-        delta,
-        feature_extractor,
-        "en-us",
-        16000,
-        -23.0,
-        lambda _sentence: reference_stats,
+        "hi", backend, base_voice, delta, feature_extractor,
+        "en-us", 16000, -23.0, lambda _sentence: reference_stats,
         seed_lookup=lambda _sentence: 42,
     )
 
@@ -74,7 +62,7 @@ def test_seed_lookup_fixes_seed_before_synthesis(monkeypatch) -> None:
     assert len(backend.synthesize_calls) == 1  # synthesis still ran, after seeding
 
 
-def test_no_seed_lookup_leaves_randomness_untouched(monkeypatch) -> None:
+def test_no_seed_lookup_leaves_randomness_untouched(monkeypatch: pytest.MonkeyPatch) -> None:
     """Without a seed-lookup function, torch.manual_seed should never be called."""
     seeds_used: list[int] = []
     monkeypatch.setattr(torch, "manual_seed", lambda seed: seeds_used.append(seed))
@@ -85,15 +73,8 @@ def test_no_seed_lookup_leaves_randomness_untouched(monkeypatch) -> None:
     reference_stats = (torch.zeros(2), torch.zeros(2))
 
     compute_sentence_loss(
-        "hi",
-        backend,
-        base_voice,
-        delta,
-        feature_extractor,
-        "en-us",
-        16000,
-        -23.0,
-        lambda _sentence: reference_stats,
+        "hi", backend, base_voice, delta, feature_extractor,
+        "en-us", 16000, -23.0, lambda _sentence: reference_stats,
     )
 
     assert seeds_used == []

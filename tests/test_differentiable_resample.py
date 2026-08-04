@@ -18,6 +18,6 @@ def test_backward_pass_populates_finite_gradient() -> None:
     """A backward pass through the result should populate a finite input gradient."""
     waveform = torch.randn(8000, requires_grad=True)
     resampled = differentiable_resample(waveform, 8000, 16000)
-    resampled.sum().backward()
+    resampled.sum().backward()  # type: ignore[no-untyped-call]  # torch's own stub omits this
     assert waveform.grad is not None
     assert torch.isfinite(waveform.grad).all()
