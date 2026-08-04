@@ -4,6 +4,19 @@ import torch
 from torch import Tensor
 
 
+def fake_phonemize(sentence: str, language_code: str) -> str:
+    """A deterministic, network-free stand-in for phonemize_sentence.
+
+    Real phonemization builds a live grapheme-to-phoneme pipeline that
+    can reach out over the network the first time it runs for a given
+    language, which these tests must never do. Returning the sentence
+    unchanged preserves what every test actually depends on -- a
+    nonzero, deterministic character length used for base-voice row
+    selection -- without touching any real phonemization dependency.
+    """
+    return sentence
+
+
 class FakeBackend:
     """Minimal fake recording its own calls, for order/argument verification."""
 

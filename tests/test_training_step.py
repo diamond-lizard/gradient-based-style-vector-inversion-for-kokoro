@@ -3,7 +3,7 @@
 import torch
 
 from style_vector_inversion.training_step import optimization_step
-from tests.fakes_sentence_loss import FakeBackend, FakeFeatureExtractor
+from tests.fakes_sentence_loss import FakeBackend, FakeFeatureExtractor, fake_phonemize
 
 
 def test_optimization_step_updates_delta_and_populates_gradient() -> None:
@@ -33,6 +33,7 @@ def test_optimization_step_updates_delta_and_populates_gradient() -> None:
         1.0,  # gradient_clip_norm
         1.0,  # norm_cap_ratio
         step=0,
+        phonemize=fake_phonemize,
     )
 
     assert torch.isfinite(loss).all()

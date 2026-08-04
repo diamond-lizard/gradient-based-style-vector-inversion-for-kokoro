@@ -5,7 +5,7 @@ import torch
 
 from style_vector_inversion.loss import perceptual_loss, pool_hidden_states
 from style_vector_inversion.sentence_loss import compute_sentence_loss
-from tests.fakes_sentence_loss import FakeBackend, FakeFeatureExtractor
+from tests.fakes_sentence_loss import FakeBackend, FakeFeatureExtractor, fake_phonemize
 
 
 def test_compute_sentence_loss_invokes_every_stage_correctly() -> None:
@@ -20,6 +20,7 @@ def test_compute_sentence_loss_invokes_every_stage_correctly() -> None:
     loss, audio = compute_sentence_loss(
         "hello there", backend, base_voice, delta, feature_extractor,
         "en-us", 16000, -23.0, lambda _sentence: reference_stats,
+        phonemize=fake_phonemize,
     )
 
     assert len(backend.phonemes_to_ids_calls) == 1
@@ -55,7 +56,7 @@ def test_seed_lookup_fixes_seed_before_synthesis(monkeypatch: pytest.MonkeyPatch
     compute_sentence_loss(
         "hi", backend, base_voice, delta, feature_extractor,
         "en-us", 16000, -23.0, lambda _sentence: reference_stats,
-        seed_lookup=lambda _sentence: 42,
+        seed_lookup=lambda _sentence: 42, phonemize=fake_phonemize,
     )
 
     assert seeds_used == [42]
@@ -75,6 +76,7 @@ def test_no_seed_lookup_leaves_randomness_untouched(monkeypatch: pytest.MonkeyPa
     compute_sentence_loss(
         "hi", backend, base_voice, delta, feature_extractor,
         "en-us", 16000, -23.0, lambda _sentence: reference_stats,
+        phonemize=fake_phonemize,
     )
 
     assert seeds_used == []

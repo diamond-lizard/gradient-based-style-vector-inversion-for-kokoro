@@ -4,7 +4,7 @@ import torch
 
 from style_vector_inversion.hyperparameters import Hyperparameters
 from style_vector_inversion.optimizer_loop import run_optimization_loop
-from tests.fakes_sentence_loss import FakeBackend, FakeFeatureExtractor
+from tests.fakes_sentence_loss import FakeBackend, FakeFeatureExtractor, fake_phonemize
 
 # A fixed hidden-state response (ignoring the actual waveform) makes every
 # evaluation return an identical, clearly nonzero loss -- a guaranteed
@@ -28,6 +28,7 @@ def _run(hyperparameters: Hyperparameters) -> tuple[float, FakeBackend]:
         16000,
         lambda _sentence: _REFERENCE_STATS,
         hyperparameters,
+        phonemize=fake_phonemize,
     )
     return aggregate, backend
 
