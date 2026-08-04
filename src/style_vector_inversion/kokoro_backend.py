@@ -3,6 +3,8 @@
 from kokoro import KModel
 from torch import LongTensor, Tensor
 
+from style_vector_inversion.differentiable_forward import differentiable_forward
+
 
 class KokoroModelBackend:
     """Constructor-injected adapter around an already-loaded, frozen KModel.
@@ -66,18 +68,18 @@ class KokoroModelBackend:
     def synthesize_differentiable(
         self, input_ids: Tensor, style: Tensor, speed: float
     ) -> Tensor:
-        """Not yet implemented.
+        """Run the gradient-preserving reimplementation of the forward pass.
 
-        This member will delegate to a gradient-preserving reimplementation
-        of the model's forward pass once one exists elsewhere in this
-        codebase.
+        Args:
+            input_ids: a (1, N) boundary-token-augmented phoneme-id tensor.
+            style: a (1, 256) style vector requiring gradient.
+            speed: a speaking-rate multiplier.
 
-        Raises:
-            NotImplementedError: always, for now.
+        Returns:
+            The synthesized audio waveform tensor, still attached to
+            style's autograd graph.
         """
-        raise NotImplementedError(
-            "synthesize_differentiable is not yet wired to an implementation"
-        )
+        return differentiable_forward(self._model, input_ids, style, speed)
 
     @property
     def device(self) -> str:
