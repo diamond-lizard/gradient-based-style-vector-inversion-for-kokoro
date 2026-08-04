@@ -1,5 +1,7 @@
 """The trainable style-vector adjustment, its per-step use, and its norm cap."""
 
+from typing import cast
+
 import torch
 from torch import Tensor
 
@@ -55,7 +57,7 @@ def typical_row_norm(base_voice: Tensor) -> Tensor:
         A scalar tensor: the median L2 norm across all N rows.
     """
     row_norms = base_voice.flatten(start_dim=1).norm(dim=1)
-    return row_norms.median()
+    return cast(Tensor, row_norms.median())
 
 
 def project_delta(delta: Tensor, typical_norm: Tensor, ratio: float) -> Tensor:

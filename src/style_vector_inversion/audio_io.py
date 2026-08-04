@@ -1,5 +1,7 @@
 """Reference-audio loading: decoding, mono conversion, and loudness normalization."""
 
+from typing import cast
+
 import torchaudio
 from torch import Tensor
 
@@ -41,7 +43,7 @@ def normalize_loudness(waveform: Tensor, sample_rate: int, target_lkfs: float) -
     """
     current_lkfs = torchaudio.functional.loudness(waveform.unsqueeze(0), sample_rate)
     ratio = 10 ** ((target_lkfs - current_lkfs) / 20)
-    return waveform * ratio
+    return cast(Tensor, waveform * ratio)
 
 
 def load_reference_audio(path: str, target_sample_rate: int, target_lkfs: float) -> Tensor:

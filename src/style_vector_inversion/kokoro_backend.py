@@ -1,5 +1,7 @@
 """The real, constructor-injected adapter around the installed Kokoro package."""
 
+from typing import cast
+
 from kokoro import KModel
 from torch import LongTensor, Tensor
 
@@ -44,7 +46,7 @@ class KokoroModelBackend:
             The synthesized audio waveform tensor, exactly as the installed
             package's own public call produces it.
         """
-        return self._model(phonemes, style, speed)
+        return cast(Tensor, self._model(phonemes, style, speed))
 
     def phonemes_to_ids(self, phonemes: str) -> Tensor:
         """Convert a phoneme string to a boundary-token-augmented id tensor.
@@ -89,4 +91,4 @@ class KokoroModelBackend:
     @property
     def max_context_length(self) -> int:
         """The model's maximum supported input-id sequence length."""
-        return self._model.context_length
+        return cast(int, self._model.context_length)

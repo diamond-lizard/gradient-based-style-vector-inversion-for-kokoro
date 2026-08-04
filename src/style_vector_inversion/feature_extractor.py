@@ -1,5 +1,7 @@
 """The constructor-injected adapter around the frozen speech feature model."""
 
+from typing import cast
+
 import torch
 from torch import Tensor
 from transformers import SequenceFeatureExtractor, WavLMModel
@@ -75,8 +77,8 @@ class WavLMFeatureExtractor:
             expected = self._processor.sampling_rate
             raise ValueError(f"expected sample_rate {expected}, got {sample_rate}")
         input_values = waveform
-        if self._processor.do_normalize:
+        if getattr(self._processor, "do_normalize", False):
             input_values = (waveform - waveform.mean()) / torch.sqrt(waveform.var() + 1e-7)
         input_values = input_values.reshape(1, -1).to(self._device)
         output = self._model(input_values, output_hidden_states=True)
-        return output.hidden_states[self._layer]
+        return cast(Tensor, output.hidden_states[self._layer])

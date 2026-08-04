@@ -1,5 +1,7 @@
 """A differentiable resampling function for the synthesized-audio side."""
 
+from typing import cast
+
 import torchaudio
 from torch import Tensor
 
@@ -25,4 +27,5 @@ def differentiable_resample(
         The resampled waveform tensor, still attached to the same autograd
         graph as the input.
     """
-    return torchaudio.functional.resample(waveform, orig_sample_rate, target_sample_rate)
+    resampled = torchaudio.functional.resample(waveform, orig_sample_rate, target_sample_rate)
+    return cast(Tensor, resampled)

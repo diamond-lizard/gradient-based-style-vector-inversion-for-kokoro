@@ -26,6 +26,8 @@ decode block, and the generator's own upsampling stages, all of which sit
 outside that no-grad block.
 """
 
+from typing import cast
+
 import torch
 from kokoro import KModel
 from torch import Tensor
@@ -58,7 +60,7 @@ def differentiable_forward(
         device=input_ids.device,
         dtype=torch.long,
     )
-    text_mask = torch.arange(input_lengths.max(), device=input_ids.device)
+    text_mask = torch.arange(int(input_lengths.max().item()), device=input_ids.device)
     text_mask = text_mask.unsqueeze(0).expand(input_lengths.shape[0], -1)
     text_mask = torch.gt(text_mask + 1, input_lengths.unsqueeze(1)).to(model.device)
     bert_dur = model.bert(input_ids, attention_mask=(~text_mask).int())
@@ -67,11 +69,11 @@ def differentiable_forward(
     d = model.predictor.text_encoder(d_en, s, input_lengths, text_mask)
     x, _ = model.predictor.lstm(d)
     duration = model.predictor.duration_proj(x)
-    duration = torch.sigmoid(duration).sum(axis=-1) / speed
+    duration = torch.sigmoid(duration).sum(dim=-1) / speed
     pred_dur = torch.round(duration).clamp(min=1).long().squeeze()
     pred_aln_trg = build_alignment_matrix(pred_dur).to(model.device)
     en = d.transpose(-1, -2) @ pred_aln_trg
     f0_pred, n_pred = model.predictor.F0Ntrain(en, s)
     t_en = model.text_encoder(input_ids, input_lengths, text_mask)
     asr = t_en @ pred_aln_trg
-    return model.decoder(asr, f0_pred, n_pred, style[:, :128]).squeeze()
+    return cast(Tensor, model.decoder(asr, f0_pred, n_pred, style[:, :128]).squeeze())

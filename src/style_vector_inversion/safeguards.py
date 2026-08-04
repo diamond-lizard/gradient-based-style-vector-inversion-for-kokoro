@@ -88,8 +88,10 @@ def enforce_ordered_safeguards(
         NonFiniteValueError: if any checkpoint's finiteness check fails.
     """
     assert_finite(audio, "synthesized audio", step)
-    loss.backward()
+    loss.backward()  # type: ignore[no-untyped-call]  # torch's own stub omits annotations here
     assert_finite(loss, "loss", step)
+    if delta.grad is None:
+        raise NonFiniteValueError(f"delta gradient is missing at optimization step {step}")
     assert_finite(delta.grad, "delta gradient", step)
     clip_gradient(delta, gradient_clip_norm)
     optimizer.step()
