@@ -1,0 +1,55 @@
+"""Shared fakes for sentence_loss.py and training_step.py tests."""
+
+import torch
+from torch import Tensor
+
+
+class FakeBackend:
+    """Minimal fake recording its own calls, for order/argument verification."""
+
+    def __init__(self) -> None:
+        self.phonemes_to_ids_calls: list[str] = []
+        self.synthesize_calls: list[tuple[Tensor, Tensor, float]] = []
+        self.last_synthesized: Tensor | None = None
+
+    def phonemes_to_ids(self, phonemes: str) -> Tensor:
+        self.phonemes_to_ids_calls.append(phonemes)
+        return torch.arange(len(phonemes)).long().unsqueeze(0)
+
+    def synthesize_differentiable(self, input_ids: Tensor, style: Tensor, speed: float) -> Tensor:
+        # A two-tone mix, not a pure amplitude scale: loudness normalization
+        # (Phase 0600) cancels out any pure positive scalar multiple of a
+        # fixed waveform shape, which would otherwise zero out delta's own
+        # gradient. Mixing by style.mean() (not .sum(), which would
+        # saturate tanh given a (1, 256) style vector) changes the mix's
+        # actual shape, so gradient survives normalization.
+        self.synthesize_calls.append((input_ids, style, speed))
+        t = torch.arange(2400.0)
+        tone_a = torch.sin(2 * torch.pi * 220 * t / 24000)
+        tone_b = torch.sin(2 * torch.pi * 440 * t / 24000)
+        mix = torch.tanh(style.mean())
+        audio = 0.05 * tone_a + 0.05 * tone_b * mix
+        self.last_synthesized = audio
+        return audio
+
+    @property
+    def device(self) -> str:
+        return "cpu"
+
+    @property
+    def max_context_length(self) -> int:
+        return 512
+
+
+class FakeFeatureExtractor:
+    """Minimal fake either returning a fixed tensor or deriving one differentiably."""
+
+    def __init__(self, hidden_states: Tensor | None = None) -> None:
+        self._hidden_states = hidden_states
+        self.extract_calls: list[tuple[Tensor, int]] = []
+
+    def extract_hidden_states(self, waveform: Tensor, sample_rate: int) -> Tensor:
+        self.extract_calls.append((waveform, sample_rate))
+        if self._hidden_states is not None:
+            return self._hidden_states
+        return waveform[:4].reshape(1, 4, 1).expand(1, 4, 2)
