@@ -8,12 +8,12 @@ package's own confirmed row-selection convention exactly: its own
 KPipeline.infer selects pack[len(ps) - 1], where ps is the phoneme string.
 """
 
-from functools import lru_cache
+from functools import cache
 
 from kokoro import KPipeline
 
 
-@lru_cache(maxsize=None)
+@cache
 def _quiet_pipeline(language_code: str) -> KPipeline:
     """Construct, and cache, a non-audio-generating pipeline for one language.
 
