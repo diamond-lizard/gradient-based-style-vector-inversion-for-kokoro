@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local model-cache override (e.g. if HF_HOME is pointed at a project-local
+# directory instead of the default user-wide huggingface cache)
+.model-cache/
+
+# Planning and reference material kept out of version control
+/plan/
+/reference/
+
+# Pre-existing unrelated helper script, not part of this project
+/bin/renumber-prefixes
+/bin/__pycache__/

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# style-vector-inversion - shell wrapper for the style-vector-inversion CLI
+#
+# Resolves its own real filesystem path (following symlinks) to locate the
+# project root, then runs the program inside the project's uv-managed
+# environment without changing the caller's current working directory, so
+# relative paths in arguments resolve against the caller's own location, and
+# passes all supplied arguments through unchanged.
+set -euo pipefail
+
+SCRIPT_PATH="$(realpath "$0")"
+PROJECT_ROOT="$(dirname "$(dirname "$SCRIPT_PATH")")"
+
+exec uv run --project "$PROJECT_ROOT" -- python -m style_vector_inversion "$@"
