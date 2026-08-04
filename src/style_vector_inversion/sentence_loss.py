@@ -34,6 +34,7 @@ def compute_sentence_loss(
     reference_stats_lookup: Callable[[str], tuple[Tensor, Tensor]],
     seed_lookup: Callable[[str], int] | None = None,
     speed: float = 1.0,
+    phonemize: Callable[[str, str], str] = phonemize_sentence,
 ) -> tuple[Tensor, Tensor]:
     """Compute the perceptual loss for one calibration sentence.
 
@@ -66,6 +67,11 @@ def compute_sentence_loss(
         seed_lookup: given sentence, returns the random seed to fix
         immediately before synthesis; leave unset to not fix a seed.
         speed: a speaking-rate multiplier.
+        phonemize: converts a sentence and language code to a phoneme
+        string; defaults to the real, installed-package-backed
+        phonemize_sentence. Callers that need to avoid its real,
+        network-touching dependencies (such as tests) may substitute a
+        fast, deterministic stand-in here instead.
 
     Returns:
         A (loss, audio) tuple: the scalar loss tensor, and the raw
@@ -75,7 +81,7 @@ def compute_sentence_loss(
         since an unconstrained delta could otherwise push synthesis into
         extreme or non-finite audio.
     """
-    phonemes = phonemize_sentence(sentence, language_code)
+    phonemes = phonemize(sentence, language_code)
     input_ids = backend.phonemes_to_ids(phonemes)
     style = compute_style_vector(base_voice, len(phonemes), delta)
     if seed_lookup is not None:

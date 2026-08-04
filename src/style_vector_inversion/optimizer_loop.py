@@ -8,10 +8,12 @@ import torch
 from torch import Tensor
 
 from style_vector_inversion.calibration import cycle_calibration_sentences
-from style_vector_inversion.convergence import evaluate_aggregate_loss, has_plateaued
+from style_vector_inversion.convergence import evaluate_aggregate_loss
 from style_vector_inversion.delta import typical_row_norm
 from style_vector_inversion.hyperparameters import Hyperparameters
 from style_vector_inversion.interfaces import KokoroBackend, SpeechFeatureExtractor
+from style_vector_inversion.phonemize import phonemize_sentence
+from style_vector_inversion.plateau import has_plateaued
 from style_vector_inversion.training_step import optimization_step
 
 _logger = logging.getLogger(__name__)
@@ -28,6 +30,7 @@ def run_optimization_loop(
     reference_stats_lookup: Callable[[str], tuple[Tensor, Tensor]],
     hyperparameters: Hyperparameters,
     seed_lookup: Callable[[str], int] | None = None,
+    phonemize: Callable[[str, str], str] = phonemize_sentence,
 ) -> float:
     """Run the outer optimization loop until it converges or hits the step cap.
 
@@ -57,6 +60,9 @@ def run_optimization_loop(
         seed_lookup: given a sentence, returns the random seed to fix
         before synthesis; leave unset for the main run's own unfixed
         randomness.
+        phonemize: converts a sentence and language code to a phoneme
+        string; defaults to the real, installed-package-backed
+        phonemize_sentence.
 
     Returns:
         The final full-calibration-set aggregate loss.
@@ -70,7 +76,7 @@ def run_optimization_loop(
             sentence_cycle, backend, base_voice, delta, feature_extractor, optimizer,
             language_code, target_sample_rate, hyperparameters.loudness_target_lkfs,
             reference_stats_lookup, typical_norm, hyperparameters.gradient_clip_norm,
-            hyperparameters.delta_norm_cap_ratio, step, seed_lookup,
+            hyperparameters.delta_norm_cap_ratio, step, seed_lookup, phonemize,
         )
         is_last_step = step == hyperparameters.max_optimization_steps - 1
         if (step + 1) % hyperparameters.eval_interval_steps != 0 and not is_last_step:
@@ -78,7 +84,7 @@ def run_optimization_loop(
         aggregate = evaluate_aggregate_loss(
             sentences, backend, base_voice, delta, feature_extractor, language_code,
             target_sample_rate, hyperparameters.loudness_target_lkfs,
-            reference_stats_lookup, seed_lookup,
+            reference_stats_lookup, seed_lookup, phonemize=phonemize,
         )
         history.append(aggregate)
         _logger.info("step %d: aggregate loss %.6f", step + 1, aggregate)

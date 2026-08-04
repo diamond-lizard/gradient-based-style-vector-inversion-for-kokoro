@@ -1,7 +1,8 @@
 """The single optimization step: selecting a sentence, computing its loss,
 and applying the ordered safeguards checklist. Reusable by any caller that
 supplies its own reference-statistics lookup function (and, optionally, its
-own seed-lookup function), not tied to one specific caller.
+own seed-lookup and phonemization functions), not tied to one specific
+caller.
 """
 
 from collections.abc import Callable, Iterator
@@ -10,6 +11,7 @@ from torch import Tensor
 from torch.optim import Optimizer
 
 from style_vector_inversion.interfaces import KokoroBackend, SpeechFeatureExtractor
+from style_vector_inversion.phonemize import phonemize_sentence
 from style_vector_inversion.safeguards import enforce_ordered_safeguards
 from style_vector_inversion.sentence_loss import compute_sentence_loss
 
@@ -30,6 +32,7 @@ def optimization_step(
     norm_cap_ratio: float,
     step: int,
     seed_lookup: Callable[[str], int] | None = None,
+    phonemize: Callable[[str, str], str] = phonemize_sentence,
 ) -> Tensor:
     """Perform a single optimization step, returning this step's own loss.
 
@@ -64,6 +67,9 @@ def optimization_step(
         seed_lookup: given a sentence, returns the random seed to fix
         before synthesis; leave unset for the main run's own unfixed
         randomness.
+        phonemize: converts a sentence and language code to a phoneme
+        string; defaults to the real, installed-package-backed
+        phonemize_sentence.
 
     Returns:
         This step's own scalar loss tensor.
@@ -81,6 +87,7 @@ def optimization_step(
         target_lkfs,
         reference_stats_lookup,
         seed_lookup,
+        phonemize=phonemize,
     )
     enforce_ordered_safeguards(
         audio, loss, optimizer, delta, typical_norm, gradient_clip_norm, norm_cap_ratio, step
