@@ -53,7 +53,7 @@ voice:
 ```python
 from kokoro import KPipeline
 
-pipeline = KPipeline(lang_code="a")
+pipeline = KPipeline(lang_code="en-us")
 for _, _, audio in pipeline("Hello there!", voice="my_voice.pt"):
     ...  # use audio as usual
 ```
