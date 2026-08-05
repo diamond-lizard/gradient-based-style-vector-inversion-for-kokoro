@@ -12,6 +12,7 @@ from style_vector_inversion.convergence import evaluate_aggregate_loss
 from style_vector_inversion.delta import typical_row_norm
 from style_vector_inversion.hyperparameters import Hyperparameters
 from style_vector_inversion.interfaces import KokoroBackend, SpeechFeatureExtractor
+from style_vector_inversion.logging_utils import format_progress_message
 from style_vector_inversion.phonemize import phonemize_sentence
 from style_vector_inversion.plateau import has_plateaued
 from style_vector_inversion.training_step import optimization_step
@@ -87,7 +88,7 @@ def run_optimization_loop(
             reference_stats_lookup, seed_lookup, phonemize=phonemize,
         )
         history.append(aggregate)
-        _logger.info("step %d: aggregate loss %.6f", step + 1, aggregate)
+        _logger.info(format_progress_message(step + 1, aggregate))
         plateaued = has_plateaued(
             history, hyperparameters.plateau_patience,
             hyperparameters.plateau_min_relative_improvement,
