@@ -20,6 +20,7 @@ from style_vector_inversion.orchestrator_reference_stats import (
 )
 from style_vector_inversion.orchestrator_result import OrchestratorResult
 from style_vector_inversion.orchestrator_startup_check import run_startup_check
+from style_vector_inversion.phonemize import phonemize_sentence
 
 
 def run_style_vector_inversion(
@@ -34,6 +35,7 @@ def run_style_vector_inversion(
     language_code: str,
     target_sample_rate: int,
     run_smoke_test: Callable[[str, str, str], None],
+    phonemize: Callable[[str, str], str] = phonemize_sentence,
 ) -> OrchestratorResult:
     """Run one complete, real style-vector-inversion optimization end to end.
 
@@ -62,6 +64,9 @@ def run_style_vector_inversion(
         target_sample_rate: the speech-feature model's own expected rate.
         run_smoke_test: reloads the saved output file and runs one real
         synthesis with it, raising if the result is untrustworthy.
+        phonemize: converts a sentence and language code to a phoneme
+        string; defaults to the real, installed-package-backed
+        phonemize_sentence.
 
     Returns:
         An OrchestratorResult referencing the output path and the
@@ -77,12 +82,15 @@ def run_style_vector_inversion(
     reference_stats = compute_reference_stats(
         reference_audio_paths, feature_extractor, target_sample_rate, hyperparameters
     )
-    run_startup_check(backend, sentences[0], base_voice_tensor, language_code, hyperparameters)
+    run_startup_check(
+        backend, sentences[0], base_voice_tensor, language_code, hyperparameters, phonemize
+    )
 
     delta = create_delta(backend.device)
     final_loss = run_optimization_loop(
         sentences, backend, base_voice_tensor, delta, feature_extractor, language_code,
         target_sample_rate, constant_reference_stats_lookup(reference_stats), hyperparameters,
+        phonemize=phonemize,
     )
 
     finalize_voice_pack(

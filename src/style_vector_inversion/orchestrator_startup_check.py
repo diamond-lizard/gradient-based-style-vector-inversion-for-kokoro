@@ -4,6 +4,8 @@ file separate from orchestrator.py so neither file needs its
 documentation shortened to satisfy this project's own file-length limit.
 """
 
+from collections.abc import Callable
+
 from torch import Tensor
 
 from style_vector_inversion.hyperparameters import Hyperparameters
@@ -18,6 +20,7 @@ def run_startup_check(
     base_voice: Tensor,
     language_code: str,
     hyperparameters: Hyperparameters,
+    phonemize: Callable[[str, str], str] = phonemize_sentence,
 ) -> None:
     """Validate this run's own backend before trusting any optimization step.
 
@@ -35,11 +38,14 @@ def run_startup_check(
         language_code: the language code to phonemize first_sentence with.
         hyperparameters: supplies the dedicated parity-check seed and
         numerical tolerances.
+        phonemize: converts a sentence and language code to a phoneme
+        string; defaults to the real, installed-package-backed
+        phonemize_sentence.
 
     Raises:
         RuntimeError: if the parity or finite-gradient check fails.
     """
-    phonemes = phonemize_sentence(first_sentence, language_code)
+    phonemes = phonemize(first_sentence, language_code)
     style = base_voice[len(phonemes) - 1]
     result = validate_forward_pass_parity(
         backend, phonemes, style, hyperparameters.parity_check_seed,
