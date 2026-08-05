@@ -72,6 +72,12 @@ def run_gradient_check(
     grad_style = style.detach().clone().requires_grad_(True)
     torch.manual_seed(seed)
     audio = backend.synthesize_differentiable(input_ids, grad_style, speed)
+    if not audio.requires_grad:
+        # A tensor with no dependency whatsoever on grad_style has no
+        # grad_fn at all; backward() would raise outright rather than
+        # simply leaving grad_style.grad unset, so this must be checked
+        # before ever calling it.
+        return False, "no gradient reached the style vector"
     loss = audio.pow(2).sum()
     loss.backward()  # type: ignore[no-untyped-call]  # torch's own stub omits annotations here
     if grad_style.grad is None:
