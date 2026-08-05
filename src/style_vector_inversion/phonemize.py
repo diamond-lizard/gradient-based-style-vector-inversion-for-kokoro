@@ -11,6 +11,22 @@ KPipeline.infer selects pack[len(ps) - 1], where ps is the phoneme string.
 from functools import cache
 
 from kokoro import KPipeline
+from phonemizer.backend.espeak.wrapper import EspeakWrapper
+
+# Importing kokoro (above) transitively imports its own grapheme-to-phoneme
+# fallback dependency, which unconditionally points the underlying native
+# espeak-ng library at a specific bundled copy of its own data files.
+# That particular bundled copy has a confirmed bug: it silently ignores
+# the data directory it is actually given and fails outright the first
+# time English fallback phonemization is attempted on some systems,
+# regardless of that directory's own correctness. Resetting both
+# overrides back to their unset default here, immediately after that
+# import, makes this dependency fall back to auto-detecting a
+# system-installed espeak-ng library instead -- exactly the one this
+# project already asks a person running it to install -- which does not
+# share that bug.
+EspeakWrapper.set_library(None)
+EspeakWrapper.set_data_path(None)
 
 
 @cache
