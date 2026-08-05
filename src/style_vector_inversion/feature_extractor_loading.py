@@ -1,6 +1,6 @@
 """Loading the real, frozen, pinned-revision speech feature model."""
 
-from transformers import AutoProcessor, SequenceFeatureExtractor, WavLMModel
+from transformers import AutoFeatureExtractor, SequenceFeatureExtractor, WavLMModel
 
 
 def load_frozen_speech_model(
@@ -23,9 +23,14 @@ def load_frozen_speech_model(
         device, and its paired input-preprocessing instance.
     """
     model = WavLMModel.from_pretrained(checkpoint, revision=revision)
-    # transformers' own AutoProcessor.from_pretrained carries no type
-    # annotations at all.
-    processor = AutoProcessor.from_pretrained(  # type: ignore[no-untyped-call]
+    # A bare self-supervised checkpoint such as this one ships no
+    # tokenizer at all, only feature-extraction configuration; requesting
+    # a combined processor here (rather than a feature extractor alone)
+    # would make the underlying library try to load a tokenizer that does
+    # not exist for this checkpoint and fail. transformers' own
+    # AutoFeatureExtractor.from_pretrained carries no type annotations at
+    # all.
+    processor = AutoFeatureExtractor.from_pretrained(  # type: ignore[no-untyped-call]
         checkpoint, revision=revision
     )
     for param in model.parameters():
