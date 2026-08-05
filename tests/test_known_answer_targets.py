@@ -14,6 +14,7 @@ def test_builds_one_detached_target_matching_a_direct_zero_delta_call() -> None:
     feature_extractor = FakeFeatureExtractor()  # dynamic: derives from the waveform
     sentences = ["hello", "goodbye friend"]
     seeds = {sentence: index for index, sentence in enumerate(sentences)}
+    zero_delta = torch.zeros(1, 256)
 
     targets = build_known_answer_targets(
         sentences, backend, feature_extractor, base_voice,
@@ -21,15 +22,17 @@ def test_builds_one_detached_target_matching_a_direct_zero_delta_call() -> None:
     )
 
     assert set(targets.keys()) == set(sentences)
-    zero_delta = torch.zeros(1, 256)
     with torch.no_grad():
-        for sentence in sentences:
-            mean, std = targets[sentence]
-            assert not mean.requires_grad
-            assert not std.requires_grad
-            expected_mean, expected_std = synthesize_and_pool_matched(
+        expected = {
+            sentence: synthesize_and_pool_matched(
                 sentence, backend, base_voice, zero_delta, feature_extractor,
                 "en-us", 16000, -23.0, seeds[sentence], fake_phonemize,
             )
-            assert torch.allclose(mean, expected_mean)
-            assert torch.allclose(std, expected_std)
+            for sentence in sentences
+        }
+    for sentence in sentences:
+        mean, std = targets[sentence]
+        assert not mean.requires_grad
+        assert not std.requires_grad
+        assert torch.allclose(mean, expected[sentence][0])
+        assert torch.allclose(std, expected[sentence][1])
