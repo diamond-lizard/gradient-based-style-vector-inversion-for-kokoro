@@ -15,8 +15,9 @@ from dataclasses import dataclass
 
 from torch import Tensor
 
+from style_vector_inversion.gradient_check import run_gradient_check
 from style_vector_inversion.interfaces import KokoroBackend
-from style_vector_inversion.parity_checks import run_gradient_check, run_parity_check
+from style_vector_inversion.parity_checks import run_parity_check
 
 
 @dataclass(frozen=True)

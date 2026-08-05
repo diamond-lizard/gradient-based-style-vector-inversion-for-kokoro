@@ -1,7 +1,7 @@
-"""The two independent, low-level checks behind forward-pass parity
-validation, kept separate from validation_parity.py so neither file needs
-its documentation shortened to satisfy this project's own file-length
-limit.
+"""The forward-pass audio-comparison check behind forward-pass parity
+validation, kept in its own file separate from gradient_check.py so
+neither file needs its documentation shortened to satisfy this project's
+own file-length limit.
 """
 
 import torch
@@ -22,6 +22,25 @@ def run_parity_check(
 ) -> tuple[bool, float]:
     """Compare real and differentiable synthesis for the same matched seed.
 
+    The differentiable path is deliberately run here inside torch.no_grad(),
+    matching the real path's own internal, unconditional no-gradient mode:
+    PyTorch's own CPU kernel selection for at least one LSTM-based
+    sub-computation in this architecture depends on whether gradient
+    tracking is ambiently enabled, entirely independent of whether any
+    tensor involved actually requires gradient, so comparing the two paths
+    in mismatched modes measures that kernel-selection difference rather
+    than measuring whether this reimplementation's own logic is correct.
+    Comparing them in matched no-gradient mode instead isolates exactly
+    the thing this check exists to catch: a genuine defect in this
+    reimplementation's own logic, which is expected to produce a
+    dramatically larger and more structurally distinctive deviation than
+    that specific, narrow, single-mechanism kernel-selection effect. This
+    intentionally does not, and is not meant to, establish that the
+    style vector's actual gradient-enabled use during real optimization
+    is bit-identical to this comparison; whether gradient tracking itself
+    works correctly is instead the separate, independent concern
+    gradient_check.py exists to cover.
+
     Args:
         backend: the KokoroBackend to check.
         phonemes: a sample phoneme string, for the real synthesis path.
@@ -39,49 +58,11 @@ def run_parity_check(
     """
     torch.manual_seed(seed)
     real_audio = backend.synthesize(phonemes, style, speed)
-    torch.manual_seed(seed)
-    diff_audio = backend.synthesize_differentiable(input_ids, style, speed)
+    with torch.no_grad():
+        torch.manual_seed(seed)
+        diff_audio = backend.synthesize_differentiable(input_ids, style, speed)
     if real_audio.shape != diff_audio.shape:
         return False, float("inf")
     max_abs_difference = (real_audio - diff_audio).detach().abs().max().item()
     passed = bool(torch.allclose(real_audio, diff_audio, atol=atol, rtol=rtol))
     return passed, max_abs_difference
-
-
-def run_gradient_check(
-    backend: KokoroBackend, input_ids: Tensor, style: Tensor, speed: float, seed: int
-) -> tuple[bool, str]:
-    """Confirm a backward pass populates a finite gradient on style.
-
-    Runs the differentiable path once, with gradient tracking freshly
-    enabled on a detached copy of style (never mutating the caller's own
-    tensor), computes a simple, non-degenerate loss from its result, and
-    backpropagates.
-
-    Args:
-        backend: the KokoroBackend to check.
-        input_ids: a phoneme-id tensor to synthesize from.
-        style: a (1, 256) style vector; never itself mutated.
-        speed: a speaking-rate multiplier.
-        seed: the random seed fixed immediately before synthesis.
-
-    Returns:
-        A (passed, diagnostic) tuple; diagnostic names the specific
-        problem when passed is False, or otherwise confirms success.
-    """
-    grad_style = style.detach().clone().requires_grad_(True)
-    torch.manual_seed(seed)
-    audio = backend.synthesize_differentiable(input_ids, grad_style, speed)
-    if not audio.requires_grad:
-        # A tensor with no dependency whatsoever on grad_style has no
-        # grad_fn at all; backward() would raise outright rather than
-        # simply leaving grad_style.grad unset, so this must be checked
-        # before ever calling it.
-        return False, "no gradient reached the style vector"
-    loss = audio.pow(2).sum()
-    loss.backward()  # type: ignore[no-untyped-call]  # torch's own stub omits annotations here
-    if grad_style.grad is None:
-        return False, "no gradient reached the style vector"
-    if not bool(grad_style.grad.isfinite().all()):
-        return False, "the style vector's gradient contains non-finite values"
-    return True, "gradient populated and finite"
