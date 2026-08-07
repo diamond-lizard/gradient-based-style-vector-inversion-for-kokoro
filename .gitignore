@@ -17,6 +17,10 @@ wheels/
 /plan/
 /reference/
 
+# Ad hoc debugging scripts and their generated reports, never part of
+# version control
+/investigation/
+
 # Pre-existing unrelated helper script, not part of this project
 /bin/renumber-prefixes
 /bin/__pycache__/
