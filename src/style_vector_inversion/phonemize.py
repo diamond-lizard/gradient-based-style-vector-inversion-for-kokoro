@@ -13,6 +13,8 @@ from functools import cache
 from kokoro import KPipeline
 from phonemizer.backend.espeak.wrapper import EspeakWrapper
 
+from style_vector_inversion import config
+
 # Importing kokoro (above) transitively imports its own grapheme-to-phoneme
 # fallback dependency, which unconditionally points the underlying native
 # espeak-ng library at a specific bundled copy of its own data files.
@@ -38,7 +40,10 @@ def _quiet_pipeline(language_code: str) -> KPipeline:
     or downloads a model of its own and never synthesizes audio. Caching
     by language code avoids reloading that language's own
     grapheme-to-phoneme resources (such as its espeak-ng fallback) on
-    every call to phonemize_sentence below.
+    every call to phonemize_sentence below. Passes this project's own
+    pinned model-repository id explicitly, matching what the installed
+    package's own pipeline would otherwise silently default to and warn
+    about on every call.
 
     Args:
         language_code: the language code to configure the pipeline with.
@@ -46,7 +51,7 @@ def _quiet_pipeline(language_code: str) -> KPipeline:
     Returns:
         The constructed, non-audio-generating KPipeline instance.
     """
-    return KPipeline(lang_code=language_code, model=False)
+    return KPipeline(lang_code=language_code, model=False, repo_id=config.MODEL_REPO_ID)
 
 
 def phonemize_sentence(sentence: str, language_code: str) -> str:
