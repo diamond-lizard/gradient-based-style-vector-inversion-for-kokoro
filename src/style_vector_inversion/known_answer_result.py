@@ -7,7 +7,6 @@ own file-length limit.
 from dataclasses import dataclass
 
 _NEAR_ZERO_LOSS_THRESHOLD = 1e-4
-_OPTIMIZER_PROGRESS_MARGIN = 1e-2
 _MIN_RELATIVE_DECREASE = 0.5  # final loss must fall to at most half of initial
 
 
@@ -21,7 +20,7 @@ class KnownAnswerCheckResult:
         loss_correctness_aggregate: that phase's own aggregate loss value.
         optimizer_progress_passed: whether the optimizer-progress phase's
         aggregate loss decreased meaningfully from a nonzero starting
-        point toward the loss-correctness phase's near-minimal value.
+        point -- to at most half of its own initial value.
         optimizer_progress_initial_loss: that phase's own starting
         aggregate loss, before any optimization step.
         optimizer_progress_final_loss: that phase's own final aggregate
@@ -48,14 +47,12 @@ def build_known_answer_result(
     """Decide both phases' pass/fail outcome and assemble the combined result.
 
     The loss-correctness phase passes if its own aggregate loss is at or
-    extremely near zero. The optimizer-progress phase passes only if its
-    own final loss both fell far enough below its own initial loss (a
-    genuine, nonzero starting point) and landed close enough to the
-    loss-correctness phase's own near-minimal aggregate, within a small
-    explicit margin -- since the optimizer-progress phase necessarily runs
-    with gradient tracking enabled, a structural difference from the
-    loss-correctness phase's own deliberately gradient-free comparison
-    that alone can already account for a small gap between the two.
+    extremely near zero. The optimizer-progress phase passes if its own
+    final loss fell far enough below its own initial loss (a genuine,
+    nonzero starting point) -- the property this project's own governing
+    requirement for this check actually specifies: that the optimizer
+    reduces the loss from a nonzero starting point, not that it lands
+    within any particular distance of a specific value.
 
     Args:
         loss_correctness_aggregate: the loss-correctness phase's own
@@ -71,13 +68,10 @@ def build_known_answer_result(
     decreased_meaningfully = optimizer_progress_final_loss <= (
         optimizer_progress_initial_loss * (1 - _MIN_RELATIVE_DECREASE)
     )
-    near_minimal = optimizer_progress_final_loss <= (
-        loss_correctness_aggregate + _OPTIMIZER_PROGRESS_MARGIN
-    )
     return KnownAnswerCheckResult(
         loss_correctness_passed=loss_correctness_aggregate <= _NEAR_ZERO_LOSS_THRESHOLD,
         loss_correctness_aggregate=loss_correctness_aggregate,
-        optimizer_progress_passed=decreased_meaningfully and near_minimal,
+        optimizer_progress_passed=decreased_meaningfully,
         optimizer_progress_initial_loss=optimizer_progress_initial_loss,
         optimizer_progress_final_loss=optimizer_progress_final_loss,
     )

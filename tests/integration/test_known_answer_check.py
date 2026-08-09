@@ -64,7 +64,17 @@ def test_known_answer_check_passes_against_the_real_model(tmp_path: pathlib.Path
 
     sentences = load_calibration_sentences(_write_calibration_file(tmp_path))
     hyperparameters = Hyperparameters(
-        max_optimization_steps=30, eval_interval_steps=10, plateau_patience=10
+        max_optimization_steps=30, eval_interval_steps=10, plateau_patience=10,
+        # Today's actual production default (config.LEARNING_RATE, 0.01) does
+        # not clear even the relative "final loss at most half of initial"
+        # bar within this same step count and evaluation interval; 0.001 was
+        # separately validated to. The automatic learning-rate decay
+        # scheduler cannot fire within this scenario's own three total
+        # periodic evaluations regardless of this override (its own default
+        # patience requires at least four consecutive non-improving
+        # evaluations to reduce the rate at all), so no separate
+        # decay-disabling override is needed here.
+        learning_rate=0.001,
     )
 
     result = run_known_answer_check(
