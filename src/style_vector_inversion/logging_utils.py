@@ -19,15 +19,21 @@ def configure_logging(quiet: bool) -> None:
     logging.basicConfig(stream=sys.stderr, level=level, format="%(message)s")
 
 
-def format_progress_message(step: int, aggregate_loss: float) -> str:
+def format_progress_message(step: int, aggregate_loss: float, learning_rate: float) -> str:
     """Format one periodic full-calibration-set aggregate-loss progress message.
 
     Args:
         step: the optimization step number this evaluation was taken at.
         aggregate_loss: the full-calibration-set aggregate loss measured
         at that step.
+        learning_rate: the optimizer's own current learning rate at that
+        step, so a person watching a run's progress can see it change
+        when the automatic decay scheduler reduces it.
 
     Returns:
         A short, human-readable progress message.
     """
-    return f"step {step}: aggregate loss {aggregate_loss:.6f}"
+    return (
+        f"step {step}: aggregate loss {aggregate_loss:.6f}, "
+        f"learning rate {learning_rate:.6g}"
+    )

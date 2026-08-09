@@ -7,6 +7,7 @@ command-line startup.
 from collections.abc import Callable
 
 from style_vector_inversion.cli_dependencies import build_real_dependencies
+from style_vector_inversion.cli_hyperparameters import build_hyperparameters_from_cli_options
 from style_vector_inversion.hyperparameters import Hyperparameters
 from style_vector_inversion.logging_utils import configure_logging
 from style_vector_inversion.orchestrator import run_style_vector_inversion
@@ -28,6 +29,11 @@ def run_style_vector_inversion_cli(
     eval_interval_steps: int,
     gradient_clip_norm: float,
     delta_norm_cap_ratio: float,
+    lr_decay_factor: float,
+    lr_decay_patience: int,
+    lr_decay_threshold: float,
+    lr_decay_cooldown: int,
+    lr_decay_min_lr: float,
     speech_model_checkpoint: str,
     speech_model_layer: int,
     quiet: bool,
@@ -36,28 +42,27 @@ def run_style_vector_inversion_cli(
 ) -> OrchestratorResult:
     """Build this run's own Hyperparameters and call the orchestrator with it.
 
-    Every tunable value flows from whatever the person running the
-    program actually supplied on the command line (or, for options left
-    unset, whatever default that option was declared with in
-    cli_options_tuning.py) directly into this Hyperparameters instance,
-    never imported independently from config.py by this function or by
-    anything it calls.
+    Every tuning-related parameter below is documented in full in
+    cli_hyperparameters.py's own build_hyperparameters_from_cli_options,
+    which this function delegates their construction to; only the
+    non-tuning parameters this function itself uses directly are
+    documented individually below.
 
     Args:
         reference_audio_paths: every supplied reference-audio file path.
         base_voice: a bundled voice name, or a local path.
         calibration_text_path: the supplied calibration-text file path.
         output_path: the path to save the final voice-pack file to.
-        language_code: the language code to phonemize with.
-        model_revision: the pinned Kokoro model-repository revision.
-        device_mode: "auto", or an explicit device string.
-        learning_rate: the optimizer's own learning rate.
-        max_optimization_steps: the maximum optimization step count.
-        eval_interval_steps: steps between full-calibration-set evaluations.
-        gradient_clip_norm: the maximum allowed gradient norm.
-        delta_norm_cap_ratio: the adjustment-vector norm-cap ratio.
-        speech_model_checkpoint: the speech-feature-model checkpoint id.
-        speech_model_layer: the speech-feature-model hidden-state layer.
+        language_code: used both to build this run's own Hyperparameters
+        and, directly here, to phonemize the run's own calibration text.
+        model_revision, device_mode, learning_rate, max_optimization_steps,
+        eval_interval_steps, gradient_clip_norm, delta_norm_cap_ratio,
+        lr_decay_factor, lr_decay_patience, lr_decay_threshold,
+        lr_decay_cooldown, lr_decay_min_lr, speech_model_checkpoint, and
+        speech_model_layer: every parsed tuning option this run's own
+        Hyperparameters is built from; each is documented individually in
+        cli_hyperparameters.py's own build_hyperparameters_from_cli_options,
+        which this function delegates their construction to.
         quiet: whether to reduce log verbosity to warnings and above.
         build_dependencies: constructs the backend, feature extractor,
         voice-pack source, target sample rate, and smoke-test callable
@@ -71,17 +76,11 @@ def run_style_vector_inversion_cli(
         The OrchestratorResult the underlying orchestrator call returns.
     """
     configure_logging(quiet)
-    hyperparameters = Hyperparameters(
-        learning_rate=learning_rate,
-        max_optimization_steps=max_optimization_steps,
-        eval_interval_steps=eval_interval_steps,
-        gradient_clip_norm=gradient_clip_norm,
-        delta_norm_cap_ratio=delta_norm_cap_ratio,
-        speech_model_checkpoint=speech_model_checkpoint,
-        speech_model_layer=speech_model_layer,
-        default_language_code=language_code,
-        device_mode=device_mode,
-        model_revision=model_revision,
+    hyperparameters = build_hyperparameters_from_cli_options(
+        language_code, model_revision, device_mode, learning_rate,
+        max_optimization_steps, eval_interval_steps, gradient_clip_norm,
+        delta_norm_cap_ratio, lr_decay_factor, lr_decay_patience, lr_decay_threshold,
+        lr_decay_cooldown, lr_decay_min_lr, speech_model_checkpoint, speech_model_layer,
     )
     dependencies = build_dependencies(hyperparameters)
     return run_style_vector_inversion(

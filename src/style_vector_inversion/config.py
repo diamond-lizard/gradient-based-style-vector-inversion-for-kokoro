@@ -16,6 +16,18 @@ EVAL_INTERVAL_STEPS: int = 50  # Steps between full-calibration-set evaluations.
 PLATEAU_PATIENCE: int = 5  # Evaluations with no sufficient gain before stopping.
 PLATEAU_MIN_RELATIVE_IMPROVEMENT: float = 0.01  # Minimum fractional loss drop.
 
+# Automatic learning-rate decay (ReduceLROnPlateau), applied to every run with
+# no option to disable it. Every value below is reused unchanged from
+# empirically validated diagnostic runs rather than newly guessed.
+LR_DECAY_FACTOR: float = 0.5  # Multiplier applied to the learning rate on decay.
+# Evaluations with no sufficient improvement before decay fires. Deliberately
+# smaller than PLATEAU_PATIENCE above so a reduced rate gets a chance to help
+# before the run gives up entirely.
+LR_DECAY_PATIENCE: int = 3
+LR_DECAY_THRESHOLD: float = 0.01  # Minimum relative improvement to count as progress.
+LR_DECAY_COOLDOWN: int = 0  # Evaluations to wait after a decay before resuming checks.
+LR_DECAY_MIN_LR: float = 1e-5  # Floor below which the learning rate is never reduced.
+
 # Numerical safeguards.
 GRADIENT_CLIP_NORM: float = 1.0
 # Cap on the adjustment vector's own norm, as a ratio of the base voice's own

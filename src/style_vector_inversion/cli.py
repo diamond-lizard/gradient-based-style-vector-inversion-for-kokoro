@@ -29,6 +29,11 @@ def cli(
     eval_interval_steps: int,
     gradient_clip_norm: float,
     delta_norm_cap_ratio: float,
+    lr_decay_factor: float,
+    lr_decay_patience: int,
+    lr_decay_threshold: float,
+    lr_decay_cooldown: int,
+    lr_decay_min_lr: float,
     speech_model_checkpoint: str,
     speech_model_layer: int,
     quiet: bool,
@@ -48,7 +53,8 @@ def cli(
     result = run_style_vector_inversion_cli(
         list(reference_audio_paths), base_voice, calibration_text_path, output_path,
         language_code, model_revision, device_mode, learning_rate, max_optimization_steps,
-        eval_interval_steps, gradient_clip_norm, delta_norm_cap_ratio,
+        eval_interval_steps, gradient_clip_norm, delta_norm_cap_ratio, lr_decay_factor,
+        lr_decay_patience, lr_decay_threshold, lr_decay_cooldown, lr_decay_min_lr,
         speech_model_checkpoint, speech_model_layer, quiet,
     )
     message = (

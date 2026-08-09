@@ -22,8 +22,9 @@ def add_tuning_options(command: _Decorated) -> _Decorated:
     Returns:
         command, decorated with the language, model-revision, device,
         learning-rate, step-count, evaluation-interval,
-        gradient-clip-norm, delta-norm-cap-ratio, speech-model-checkpoint,
-        speech-model-layer, and quiet options.
+        gradient-clip-norm, delta-norm-cap-ratio, five learning-rate
+        decay, speech-model-checkpoint, speech-model-layer, and quiet
+        options.
     """
     command = click.option(
         "--language-code", default=config.DEFAULT_LANGUAGE_CODE, show_default=True,
@@ -58,6 +59,26 @@ def add_tuning_options(command: _Decorated) -> _Decorated:
         "--delta-norm-cap-ratio", type=float, default=config.DELTA_NORM_CAP_RATIO,
         show_default=True,
         help="Adjustment-vector norm cap, as a ratio of the base voice's typical row norm.",
+    )(command)
+    command = click.option(
+        "--lr-decay-factor", type=float, default=config.LR_DECAY_FACTOR, show_default=True,
+        help="Multiplier applied to the learning rate when decay fires.",
+    )(command)
+    command = click.option(
+        "--lr-decay-patience", type=int, default=config.LR_DECAY_PATIENCE, show_default=True,
+        help="Evaluations with no sufficient improvement before decay fires.",
+    )(command)
+    command = click.option(
+        "--lr-decay-threshold", type=float, default=config.LR_DECAY_THRESHOLD,
+        show_default=True, help="Minimum relative improvement to count as progress.",
+    )(command)
+    command = click.option(
+        "--lr-decay-cooldown", type=int, default=config.LR_DECAY_COOLDOWN, show_default=True,
+        help="Evaluations to wait after a decay before resuming improvement checks.",
+    )(command)
+    command = click.option(
+        "--lr-decay-min-lr", type=float, default=config.LR_DECAY_MIN_LR, show_default=True,
+        help="Floor below which the learning rate is never reduced further.",
     )(command)
     command = click.option(
         "--speech-model-checkpoint", default=config.SPEECH_MODEL_CHECKPOINT, show_default=True,

@@ -1,23 +1,20 @@
 """The outer optimization loop, constructing the optimizer and driving steps
 until convergence or the configured maximum step count."""
 
-import logging
 from collections.abc import Callable
 
 import torch
 from torch import Tensor
 
 from style_vector_inversion.calibration import cycle_calibration_sentences
-from style_vector_inversion.convergence import evaluate_aggregate_loss
 from style_vector_inversion.delta import typical_row_norm
 from style_vector_inversion.hyperparameters import Hyperparameters
 from style_vector_inversion.interfaces import KokoroBackend, SpeechFeatureExtractor
-from style_vector_inversion.logging_utils import format_progress_message
+from style_vector_inversion.lr_decay import build_decay_scheduler
+from style_vector_inversion.optimizer_loop_evaluation import run_periodic_evaluation
 from style_vector_inversion.phonemize import phonemize_sentence
 from style_vector_inversion.plateau import has_plateaued
 from style_vector_inversion.training_step import optimization_step
-
-_logger = logging.getLogger(__name__)
 
 
 def run_optimization_loop(
@@ -36,9 +33,12 @@ def run_optimization_loop(
     """Run the outer optimization loop until it converges or hits the step cap.
 
     Constructs a first-order (Adam) optimizer over delta as its only
-    parameter, then repeatedly performs a single optimization step
-    (training_step.py), periodically evaluating the full-calibration-set
-    aggregate loss (convergence.py) and logging it, stopping at
+    parameter, plus an automatic learning-rate decay scheduler
+    (lr_decay.py's build_decay_scheduler), then repeatedly performs a
+    single optimization step (training_step.py), periodically evaluating
+    the full-calibration-set aggregate loss, logging it, and stepping the
+    decay scheduler (optimizer_loop_evaluation.py's
+    run_periodic_evaluation), stopping at
     hyperparameters.max_optimization_steps or as soon as the plateau
     rule fires -- whichever comes first. The final step always triggers
     an evaluation too, so a valid aggregate is always available to
@@ -56,8 +56,9 @@ def run_optimization_loop(
         reference statistics to compare against.
         hyperparameters: the resolved Hyperparameters for this run,
         supplying the learning rate, step cap, evaluation interval,
-        gradient clip norm, delta norm-cap ratio, plateau patience, and
-        plateau minimum relative improvement.
+        gradient clip norm, delta norm-cap ratio, plateau patience,
+        plateau minimum relative improvement, and every learning-rate
+        decay parameter.
         seed_lookup: given a sentence, returns the random seed to fix
         before synthesis; leave unset for the main run's own unfixed
         randomness.
@@ -69,6 +70,7 @@ def run_optimization_loop(
         The final full-calibration-set aggregate loss.
     """
     optimizer = torch.optim.Adam([delta], lr=hyperparameters.learning_rate)
+    scheduler = build_decay_scheduler(optimizer, hyperparameters)
     typical_norm = typical_row_norm(base_voice)
     sentence_cycle = cycle_calibration_sentences(sentences)
     history: list[float] = []
@@ -82,13 +84,12 @@ def run_optimization_loop(
         is_last_step = step == hyperparameters.max_optimization_steps - 1
         if (step + 1) % hyperparameters.eval_interval_steps != 0 and not is_last_step:
             continue
-        aggregate = evaluate_aggregate_loss(
-            sentences, backend, base_voice, delta, feature_extractor, language_code,
-            target_sample_rate, hyperparameters.loudness_target_lkfs,
-            reference_stats_lookup, seed_lookup, phonemize=phonemize,
+        aggregate = run_periodic_evaluation(
+            step + 1, sentences, backend, base_voice, delta, feature_extractor,
+            language_code, target_sample_rate, hyperparameters.loudness_target_lkfs,
+            reference_stats_lookup, optimizer, scheduler, seed_lookup, phonemize,
         )
         history.append(aggregate)
-        _logger.info(format_progress_message(step + 1, aggregate))
         plateaued = has_plateaued(
             history, hyperparameters.plateau_patience,
             hyperparameters.plateau_min_relative_improvement,

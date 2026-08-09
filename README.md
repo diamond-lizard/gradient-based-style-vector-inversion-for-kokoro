@@ -74,6 +74,11 @@ for _, _, audio in pipeline("Hello there!", voice="my_voice.pt"):
 | `--eval-interval INTEGER` | `50` | Steps between full-calibration-set evaluations. |
 | `--gradient-clip-norm FLOAT` | `1.0` | Maximum allowed gradient norm. |
 | `--delta-norm-cap-ratio FLOAT` | `0.5` | Adjustment-vector norm cap, as a ratio of the base voice's typical row norm. |
+| `--lr-decay-factor FLOAT` | `0.5` | Multiplier applied to the learning rate when decay fires. |
+| `--lr-decay-patience INTEGER` | `3` | Evaluations with no sufficient improvement before decay fires. |
+| `--lr-decay-threshold FLOAT` | `0.01` | Minimum relative improvement to count as progress. |
+| `--lr-decay-cooldown INTEGER` | `0` | Evaluations to wait after a decay before resuming improvement checks. |
+| `--lr-decay-min-lr FLOAT` | `1e-05` | Floor below which the learning rate is never reduced further. |
 | `--speech-model-checkpoint TEXT` | `microsoft/wavlm-base-plus` | Speech self-supervised model checkpoint identifier, used by the perceptual loss. |
 | `--speech-model-layer INTEGER` | `4` | Speech-model hidden-state layer index used by the perceptual loss. |
 | `--quiet` | off | Reduce log verbosity to warnings and above. |
@@ -110,6 +115,20 @@ reference recordings, base voice, and hardware.
   base voice's own character; a larger ratio allows a more dramatic
   adjustment, at greater risk of pushing synthesis into a region the
   decoder was never trained on.
+- **Learning-rate decay** (`--lr-decay-factor`, `--lr-decay-patience`,
+  `--lr-decay-threshold`, `--lr-decay-cooldown`, `--lr-decay-min-lr`):
+  automatically reduces the learning rate once progress stalls, and
+  always runs -- there is no option to turn it off. `--lr-decay-factor`
+  sets how much the rate shrinks each time decay fires (a smaller
+  fraction decays more aggressively). `--lr-decay-patience` sets how
+  many consecutive evaluations must show insufficient improvement before
+  decay fires; lowering it reacts to a plateau sooner, at the risk of
+  reducing the rate during ordinary short-term noise. `--lr-decay-threshold`
+  sets how large a relative improvement counts as genuine progress rather
+  than a plateau. `--lr-decay-cooldown` sets how many evaluations to wait
+  after one decay before another can fire. `--lr-decay-min-lr` sets a
+  floor the learning rate is never reduced below, so optimization always
+  keeps making some progress rather than stalling completely.
 
 ## Known limitations
 
