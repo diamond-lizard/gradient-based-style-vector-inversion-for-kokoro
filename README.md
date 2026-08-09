@@ -72,6 +72,13 @@ and length don't need to match at all.
   minutes. If you have several separate recordings, just pass each one
   with its own `--reference-audio` flag rather than combining them
   yourself.
+- Almost any common audio file format works — `.wav`, `.mp3`, `.flac`,
+  `.m4a`, and most others are all fine, at any sample rate and channel
+  count, since the program converts everything automatically. A
+  lossless format such as `.wav` or `.flac` is preferred if you have a
+  choice, but an ordinary, reasonably high-quality `.mp3` (an audiobook
+  recording, for example) works fine too; only heavily compressed,
+  very-low-bitrate audio is worth avoiding.
 - **Calibration text** is a list of ordinary sentences, one per line, that
   gets read aloud (in the synthetic voice being adjusted) many times
   during the process. Provide at least 5 sentences. A few classic
