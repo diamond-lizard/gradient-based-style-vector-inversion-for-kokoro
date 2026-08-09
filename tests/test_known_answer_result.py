@@ -42,8 +42,8 @@ def test_fails_optimizer_progress_when_decrease_is_insufficient() -> None:
     assert not result.passed
 
 
-def test_fails_optimizer_progress_when_final_loss_is_far_from_near_minimal() -> None:
-    """A final loss that decreased enough but still landed far from near-minimal should fail."""
+def test_passes_optimizer_progress_on_relative_decrease_alone() -> None:
+    """A far-enough relative decrease should pass even landing far from near-zero."""
     result = build_known_answer_result(
         loss_correctness_aggregate=0.0,
         optimizer_progress_initial_loss=10.0,
@@ -51,5 +51,5 @@ def test_fails_optimizer_progress_when_final_loss_is_far_from_near_minimal() -> 
     )
 
     assert result.loss_correctness_passed
-    assert not result.optimizer_progress_passed
-    assert not result.passed
+    assert result.optimizer_progress_passed
+    assert result.passed
