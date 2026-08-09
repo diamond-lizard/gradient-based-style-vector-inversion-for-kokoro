@@ -21,25 +21,42 @@ pytestmark = pytest.mark.integration
 
 _SAMPLE_VOICE_NAME = "af_heart"
 _SAMPLE_SENTENCE = "The quick brown fox jumps."
-_DEVICE = "cpu"
+
+# Always exercised on cpu; the cuda case is skipped automatically on a
+# machine with no CUDA device available, rather than failing outright.
+_DEVICES = [
+    "cpu",
+    pytest.param(
+        "cuda",
+        marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="requires a CUDA device"),
+    ),
+]
 
 
-def test_differentiable_forward_pass_matches_real_synthesis() -> None:
+@pytest.mark.parametrize("device", _DEVICES)
+def test_differentiable_forward_pass_matches_real_synthesis(device: str) -> None:
     """The real model's differentiable path should match its real path.
 
     Loads the actual pretrained model and a small bundled voice pack, both
-    from the same pinned revision the rest of this project uses, and runs
-    the exact shared function an automatic startup check relies on.
+    from the same pinned revision the rest of this project uses, onto the
+    given device, and runs the exact shared function an automatic startup
+    check relies on. Parametrized over both cpu and cuda (see _DEVICES
+    above) since the installed package's own real synthesis path
+    unconditionally returns its output on the CPU regardless of which
+    device the model itself runs on -- a discrepancy this check must be
+    able to catch on any non-CPU device, not only pass trivially on cpu,
+    where both sides already agree and the discrepancy has no chance to
+    appear.
     """
-    model = load_frozen_model(config.MODEL_REPO_ID, config.MODEL_REVISION, _DEVICE)
-    backend = KokoroModelBackend(model=model, device=_DEVICE)
+    model = load_frozen_model(config.MODEL_REPO_ID, config.MODEL_REVISION, device)
+    backend = KokoroModelBackend(model=model, device=device)
 
     voice_path = hf_hub_download(
         repo_id=config.MODEL_REPO_ID,
         filename=f"voices/{_SAMPLE_VOICE_NAME}.pt",
         revision=config.MODEL_REVISION,
     )
-    voice_pack = torch.load(voice_path, weights_only=True).to(_DEVICE)
+    voice_pack = torch.load(voice_path, weights_only=True).to(device)
 
     phonemes = phonemize_sentence(_SAMPLE_SENTENCE, config.DEFAULT_LANGUAGE_CODE)
     style = voice_pack[len(phonemes) - 1]
