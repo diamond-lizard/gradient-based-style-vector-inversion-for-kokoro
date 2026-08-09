@@ -58,6 +58,27 @@ for _, _, audio in pipeline("Hello there!", voice="my_voice.pt"):
     ...  # use audio as usual
 ```
 
+## Choosing reference audio and calibration text
+
+These two inputs are unrelated to each other, and that's by design — the
+program never checks what either one says, so their content, language,
+and length don't need to match at all.
+
+- **Reference audio** should be one or more recordings of the target
+  speaker's own voice, saying anything at all. Clear, clean recordings
+  work best; try to avoid heavy background noise, music, or other people
+  talking. Aim for somewhere around 10 to 30 seconds in total — a little
+  less can still work, and more generally helps, up to a couple of
+  minutes. If you have several separate recordings, just pass each one
+  with its own `--reference-audio` flag rather than combining them
+  yourself.
+- **Calibration text** is a list of ordinary sentences, one per line, that
+  gets read aloud (in the synthetic voice being adjusted) many times
+  during the process. Provide at least 5 sentences. A few classic
+  sentences that use a wide variety of sounds work well — for example,
+  "The quick brown fox jumps over the lazy dog" — and mixing in some
+  sentences of different lengths helps too.
+
 ## Command-line options
 
 | Option | Default | Purpose |
