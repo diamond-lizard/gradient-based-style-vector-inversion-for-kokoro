@@ -19,6 +19,11 @@ def test_defaults_match_documented_values() -> None:
     )
     assert params.gradient_clip_norm == config.GRADIENT_CLIP_NORM
     assert params.delta_norm_cap_ratio == config.DELTA_NORM_CAP_RATIO
+    assert params.lr_decay_factor == config.LR_DECAY_FACTOR
+    assert params.lr_decay_patience == config.LR_DECAY_PATIENCE
+    assert params.lr_decay_threshold == config.LR_DECAY_THRESHOLD
+    assert params.lr_decay_cooldown == config.LR_DECAY_COOLDOWN
+    assert params.lr_decay_min_lr == config.LR_DECAY_MIN_LR
     assert params.speech_model_checkpoint == config.SPEECH_MODEL_CHECKPOINT
     assert params.speech_model_revision == config.SPEECH_MODEL_REVISION
     assert params.speech_model_layer == config.SPEECH_MODEL_LAYER
@@ -56,3 +61,17 @@ def test_rejects_non_positive_delta_norm_cap_ratio(bad_value: float) -> None:
     """Construction should raise ValueError for a zero or negative ratio."""
     with pytest.raises(ValueError, match="delta_norm_cap_ratio"):
         Hyperparameters(delta_norm_cap_ratio=bad_value)
+
+
+@pytest.mark.parametrize("bad_value", [0.0, 1.0, 1.5])
+def test_rejects_lr_decay_factor_outside_unit_interval(bad_value: float) -> None:
+    """Construction should raise ValueError for a factor of 0, 1, or above 1."""
+    with pytest.raises(ValueError, match="lr_decay_factor"):
+        Hyperparameters(lr_decay_factor=bad_value)
+
+
+@pytest.mark.parametrize("bad_value", [0.0, -1e-5])
+def test_rejects_non_positive_lr_decay_min_lr(bad_value: float) -> None:
+    """Construction should raise ValueError for a zero or negative minimum rate."""
+    with pytest.raises(ValueError, match="lr_decay_min_lr"):
+        Hyperparameters(lr_decay_min_lr=bad_value)

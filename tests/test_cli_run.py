@@ -52,7 +52,8 @@ def test_run_style_vector_inversion_cli_wires_everything_together(
 
     result = run_style_vector_inversion_cli(
         [reference_path], "some_bundled_name", calibration_path, output_path,
-        "en-us", "abc123", "cpu", 0.01, 2, 1, 1.0, 0.5, "some/checkpoint", 4, True,
+        "en-us", "abc123", "cpu", 0.01, 2, 1, 1.0, 0.5, 0.5, 3, 0.01, 0, 1e-5,
+        "some/checkpoint", 4, True,
         build_dependencies=_fake_build_dependencies,
         phonemize=fake_phonemize,
     )
