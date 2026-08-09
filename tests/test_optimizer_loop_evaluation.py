@@ -3,6 +3,7 @@ including the automatic learning-rate decay scheduler's own behavior.
 """
 
 import torch
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 
 from style_vector_inversion.hyperparameters import Hyperparameters
 from style_vector_inversion.lr_decay import build_decay_scheduler
@@ -17,9 +18,7 @@ _REFERENCE_STATS = (torch.zeros(2), torch.zeros(2))
 _INITIAL_LR = 0.01
 
 
-def _evaluate_once(
-    optimizer: torch.optim.Optimizer, scheduler: torch.optim.lr_scheduler.ReduceLROnPlateau
-) -> float:
+def _evaluate_once(optimizer: torch.optim.Optimizer, scheduler: ReduceLROnPlateau) -> float:
     """Run one periodic evaluation against the fixed, unchanging canned loss."""
     base_voice = torch.ones(100, 1, 256)
     delta = torch.zeros(1, 256, requires_grad=True)
@@ -34,7 +33,7 @@ def _evaluate_once(
 
 def _build_optimizer_and_scheduler(
     patience: int,
-) -> tuple[torch.optim.Optimizer, torch.optim.lr_scheduler.ReduceLROnPlateau]:
+) -> tuple[torch.optim.Optimizer, ReduceLROnPlateau]:
     """Build a fresh optimizer and decay scheduler at the given patience."""
     delta = torch.zeros(1, 256, requires_grad=True)
     optimizer = torch.optim.Adam([delta], lr=_INITIAL_LR)

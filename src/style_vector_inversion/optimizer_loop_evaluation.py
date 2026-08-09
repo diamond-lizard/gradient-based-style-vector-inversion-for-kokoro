@@ -10,11 +10,11 @@ from collections.abc import Callable
 
 import torch
 from torch import Tensor
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 
 from style_vector_inversion.convergence import evaluate_aggregate_loss
 from style_vector_inversion.interfaces import KokoroBackend, SpeechFeatureExtractor
 from style_vector_inversion.logging_utils import format_progress_message
-from style_vector_inversion.phonemize import phonemize_sentence
 
 _logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ def run_periodic_evaluation(
     loudness_target_lkfs: float,
     reference_stats_lookup: Callable[[str], tuple[Tensor, Tensor]],
     optimizer: torch.optim.Optimizer,
-    scheduler: torch.optim.lr_scheduler.ReduceLROnPlateau,
+    scheduler: ReduceLROnPlateau,
     seed_lookup: Callable[[str], int] | None,
     phonemize: Callable[[str, str], str],
 ) -> float:

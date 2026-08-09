@@ -4,13 +4,14 @@ shortened to satisfy this project's own file-length limit.
 """
 
 import torch
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 
 from style_vector_inversion.hyperparameters import Hyperparameters
 
 
 def build_decay_scheduler(
     optimizer: torch.optim.Optimizer, hyperparameters: Hyperparameters
-) -> torch.optim.lr_scheduler.ReduceLROnPlateau:
+) -> ReduceLROnPlateau:
     """Construct the automatic learning-rate decay scheduler for one run.
 
     Reduces the optimizer's own learning rate by lr_decay_factor whenever
@@ -27,7 +28,7 @@ def build_decay_scheduler(
     Returns:
         The constructed, not-yet-stepped scheduler.
     """
-    return torch.optim.lr_scheduler.ReduceLROnPlateau(
+    return ReduceLROnPlateau(
         optimizer,
         mode="min",
         factor=hyperparameters.lr_decay_factor,
