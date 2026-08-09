@@ -63,6 +63,14 @@ def run_parity_check(
         diff_audio = backend.synthesize_differentiable(input_ids, style, speed)
     if real_audio.shape != diff_audio.shape:
         return False, float("inf")
+    # The installed package's own real synthesis call unconditionally moves
+    # its output to the CPU internally, regardless of which device the
+    # model itself runs on, while the differentiable reimplementation
+    # above correctly keeps its own output on whichever device its inputs
+    # already share. On any run using a non-CPU compute device, comparing
+    # the two directly would otherwise fail with a device-mismatch error
+    # before ever reaching the comparison this check exists to perform.
+    diff_audio = diff_audio.to(device=real_audio.device)
     max_abs_difference = (real_audio - diff_audio).detach().abs().max().item()
     passed = bool(torch.allclose(real_audio, diff_audio, atol=atol, rtol=rtol))
     return passed, max_abs_difference
