@@ -33,6 +33,19 @@ class FakeTextEncoder(nn.Module):
         return cast(Tensor, self.embed(input_ids).transpose(1, 2))
 
 
+class FakeAdainBlock(nn.Module):
+    """Tiny stand-in for a style-conditioned pitch/energy residual block."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.style_proj = nn.Linear(STYLE_HALF, HIDDEN_DIM)
+
+    def forward(self, x: Tensor, s: Tensor) -> Tensor:
+        """Add a style-conditioned bias to every frame."""
+        bias = self.style_proj(s).unsqueeze(-1)
+        return cast(Tensor, x + bias)
+
+
 class FakePredictor(nn.Module):
     """Tiny stand-in for the prosody predictor's own sub-modules."""
 
@@ -44,7 +57,11 @@ class FakePredictor(nn.Module):
         with torch.no_grad():
             self.duration_proj.weight.zero_()
             self.duration_proj.bias.fill_(10.0)
-        self.f0n_lin = nn.Linear(HIDDEN_DIM + STYLE_HALF, 2)
+        self.shared = nn.LSTM(HIDDEN_DIM, HIDDEN_DIM, batch_first=True)
+        self.F0 = nn.ModuleList([FakeAdainBlock()])
+        self.N = nn.ModuleList([FakeAdainBlock()])
+        self.F0_proj = nn.Conv1d(HIDDEN_DIM, 1, 1)
+        self.N_proj = nn.Conv1d(HIDDEN_DIM, 1, 1)
 
     def text_encoder(self, d_en: Tensor, s: Tensor, *_ignored: object) -> Tensor:
         """Combine the projected phoneme features with the style vector."""
@@ -52,13 +69,6 @@ class FakePredictor(nn.Module):
         s_expanded = s.unsqueeze(-1).expand(-1, -1, seq_len)
         combined = torch.cat([d_en, s_expanded], dim=1).transpose(1, 2)
         return cast(Tensor, self.combine(combined))
-
-    def F0Ntrain(self, en: Tensor, s: Tensor) -> tuple[Tensor, Tensor]:
-        """Predict tiny pitch and energy curves from aligned features."""
-        pooled = en.mean(dim=-1)
-        out = self.f0n_lin(torch.cat([pooled, s], dim=-1))
-        num_frames = en.shape[-1]
-        return out[:, 0:1].expand(-1, num_frames), out[:, 1:2].expand(-1, num_frames)
 
 
 class FakeDecoder(nn.Module):

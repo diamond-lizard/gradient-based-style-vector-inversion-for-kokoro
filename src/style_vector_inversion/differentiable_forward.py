@@ -12,18 +12,29 @@ encoder and aligning its output the same way; and running the decoder
 conditioned on the style vector's first half to produce the final
 waveform.
 
-Two specific partial-gradient-flow limitations are an accepted, known
-consequence of this approach rather than a bug. First, the
-alignment-matrix construction step blocks gradient from reaching the
-predicted duration itself, since building that matrix requires rounding
-and an integer cast that cannot carry gradient. Second, the decoder's own
-internal gradient-disabled block — inside its generator's forward method,
-wrapping the pitch-driven harmonic excitation-source computation
-specifically — blocks gradient from reaching that one pathway. The style
-vector still receives gradient through other, unblocked paths inside that
-same decoder: it conditions the initial encoder block, every intermediate
-decode block, and the generator's own upsampling stages, all of which sit
-outside that no-grad block.
+Two specific partial-gradient-flow limitations, plus one additional
+implementation note, are an accepted, known consequence of this approach
+rather than a bug. First, the alignment-matrix construction step blocks
+gradient from reaching the predicted duration itself, since building that
+matrix requires rounding and an integer cast that cannot carry gradient.
+Second, the decoder's own internal gradient-disabled block — inside its
+generator's forward method, wrapping the pitch-driven harmonic
+excitation-source computation specifically — blocks gradient from
+reaching that one pathway. The style vector still receives gradient
+through other, unblocked paths inside that same decoder: it conditions
+the initial encoder block, every intermediate decode block, and the
+generator's own upsampling stages, all of which sit outside that no-grad
+block. Third, the two recurrent sub-modules whose own inputs actually
+carry gradient from the style vector run with the accelerated CUDA
+recurrent-kernel backend disabled for the duration of just their own
+call, and only when a backward pass through this function is genuinely
+about to be attempted: that accelerated kernel does not support a
+backward pass while its owning module stays permanently in evaluation
+mode, which every pretrained module in this project always does. This
+narrow, conditional disabling never applies when gradient tracking is
+off, so an existing, unrelated comparison elsewhere in this project that
+deliberately runs this same function without gradient tracking keeps
+selecting its own kernels exactly as it did before.
 """
 
 from typing import cast
@@ -33,6 +44,8 @@ from kokoro import KModel
 from torch import Tensor
 
 from style_vector_inversion.alignment import build_alignment_matrix
+from style_vector_inversion.cudnn_backward_guard import cudnn_disabled_for_backward
+from style_vector_inversion.differentiable_f0n_train import differentiable_f0n_train
 
 
 def differentiable_forward(
@@ -66,14 +79,15 @@ def differentiable_forward(
     bert_dur = model.bert(input_ids, attention_mask=(~text_mask).int())
     d_en = model.bert_encoder(bert_dur).transpose(-1, -2)
     s = style[:, 128:]
-    d = model.predictor.text_encoder(d_en, s, input_lengths, text_mask)
+    with cudnn_disabled_for_backward(s.requires_grad):
+        d = model.predictor.text_encoder(d_en, s, input_lengths, text_mask)
     x, _ = model.predictor.lstm(d)
     duration = model.predictor.duration_proj(x)
     duration = torch.sigmoid(duration).sum(dim=-1) / speed
     pred_dur = torch.round(duration).clamp(min=1).long().squeeze()
     pred_aln_trg = build_alignment_matrix(pred_dur).to(model.device)
     en = d.transpose(-1, -2) @ pred_aln_trg
-    f0_pred, n_pred = model.predictor.F0Ntrain(en, s)
+    f0_pred, n_pred = differentiable_f0n_train(model, en, s)
     t_en = model.text_encoder(input_ids, input_lengths, text_mask)
     asr = t_en @ pred_aln_trg
     return cast(Tensor, model.decoder(asr, f0_pred, n_pred, style[:, :128]).squeeze())
