@@ -9,6 +9,16 @@ loss. No weight of the pretrained model is ever changed. The result is a
 single `.pt` voice-pack file, directly usable by the standard, unmodified
 `kokoro` package exactly like any of its own bundled voices.
 
+This tool's methodology — optimizing a conditioning vector against a
+frozen, unmodified text-to-speech model by comparing time-pooled
+statistics of a frozen self-supervised speech model's hidden states,
+rather than an aligned, transcript-dependent reconstruction — is based on
+the technique described in Gyeongmin Kim, "Extracting Voice Styles from
+Frozen TTS Models via Gradient-Based Inverse Optimization," arXiv:2607.25351
+[eess.AS], <https://doi.org/10.48550/arXiv.2607.25351>. That paper applies
+the technique to a different frozen model (SupertonicTTS); this project
+applies the same general approach to Kokoro-82M.
+
 ## Prerequisites
 
 - **[uv](https://docs.astral.sh/uv/)** — the sole package-management and
